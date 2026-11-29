@@ -6,9 +6,7 @@ function installGeometryFreeDraw(){
   function freeState(){
     const s=S(),l=L();
     if(s._freeMigrated)return s;
-    if(s.passed&&!Array.isArray(s.points)){
-      s.points=[];s.segments=[];s._legacyCompleted=true;s._freeMigrated=true;return s;
-    }
+    if(s.passed&&!Array.isArray(s.points))s._legacyCompleted=true;
     s.points??=[];s.segments??=[];s.undoStack??=[];
     if(!s.points.length&&Array.isArray(s.edges)&&s.edges.length){
       for(const edge of s.edges){
