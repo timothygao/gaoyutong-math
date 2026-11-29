@@ -34,7 +34,8 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
 @media(max-width:770px){.layout{grid-template-columns:1fr}.hero,.card{padding:14px}#nav{grid-template-columns:repeat(4,1fr)}.navbtn{font-size:13px;min-height:43px}.actions button{flex:1}.diagram{margin:10px -4px}}
 
 /* 触屏：两次点击成线、手指拖动画线、端点调节 */
-.diagram .draw-layer{touch-action:none;cursor:crosshair;z-index:2}
+.diagram .draw-layer{touch-action:none;cursor:crosshair;z-index:5;pointer-events:auto!important;display:block!important;user-select:none;-webkit-user-select:none}
+.diagram .draw-hit{fill:transparent;pointer-events:all;cursor:crosshair}
 .diagram .draw-layer[hidden]{display:none!important}
 .diagram .line-handle{fill:#fff4d6;stroke:#b8711d;stroke-width:2.2;cursor:grab}
 .diagram .pending-anchor{fill:#efa22b;stroke:#fff;stroke-width:2.2;pointer-events:none}
@@ -55,12 +56,12 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
   <div class="row spaced"><span class="eyebrow" id="stageLabel"></span><span class="tag" id="progressLabel"></span></div>
   <h2 id="questionTitle"></h2>
   <p id="prompt" class="qtext"></p>
-  <div class="diagram" id="diagram"><svg class="base-diagram" id="baseDiagram" viewBox="0 0 360 270" aria-label="题目几何示意图"></svg><svg class="draw-layer" id="drawLayer" viewBox="0 0 360 270" hidden aria-label="辅助线草稿层"></svg></div>
+  <div class="diagram" id="diagram"><svg class="base-diagram" id="baseDiagram" viewBox="0 0 360 270" aria-label="题目几何示意图"></svg><svg class="draw-layer" id="drawLayer" viewBox="0 0 360 270" aria-label="手指点击或拖动绘制辅助线"><rect x="0" y="0" width="360" height="270" fill="transparent" pointer-events="all" class="draw-hit"></rect></svg></div>
   <div class="row spaced">
    <span class="muted">自主画辅助线，图中不预先展示标准线</span>
    <div class="row"><button id="drawToggle" class="small pen-on" type="button">✏️ 画线已开启</button><button id="undoDraw" class="small" type="button" disabled>撤销线</button><button id="clearDraw" class="small" type="button" disabled>清除线</button></div>
   </div>
-  <p id="drawStatus" class="muted" role="status">直接在图上点一下起点，再点终点就能画一条线；也支持拖出线段。画错后可拖动端点修正。</p>
+  <p id="drawStatus" class="muted" role="status">新版画线已开启：在蓝色几何图上点一下起点，再点终点；会显示橙色辅助线。也可按住拖动。未出现橙色点或线请告诉我页面上的提示文字。</p>
  </section>
  <section class="card">
   <div class="eyebrow">第 <span id="questionNumber">1</span> 题 · 自主思考 + 开放作答</div>
@@ -95,7 +96,7 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
 </details>
 <footer>本卷是开放式圆形奥数挑战，不是排名。系统仅核对结果，推导要由家长查看文字或纸上解法；第8题可以答“无法确定”。原《几何造图局》不变。</footer>
 </main>
-<script src="geometry-advanced-data.js"></script>
-<script src="geometry-advanced-figures.js"></script>
-<script src="geometry-advanced.js"></script>
+<script src="geometry-advanced-data.js?v=4-drawfix"></script>
+<script src="geometry-advanced-figures.js?v=4-drawfix"></script>
+<script src="geometry-advanced.js?v=4-drawfix"></script>
 </body></html>
