@@ -18,7 +18,8 @@ const active=()=>data.active,rec=()=>active().records[index],question=()=>questi
 const filled=r=>r.checks>0||!!r.answer||!!r.reason||r.method!==null||r.hints>0||r.lines?.length>0;
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch{$('reportMessage').textContent='本机空间不足，请下载TXT报告留存。'}}
 function tick(){const now=Date.now();if(!active().submittedAt&&rec().started)rec().time+=(now-stamp)/1000;stamp=now;const n=Math.floor(rec().time);$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
-setInterval(()=>{tick();if(!active().submittedAt)save()},10000);
+setInterval(tick,1000);
+setInterval(()=>{if(!active().submittedAt)save()},12000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();save()}});
 window.addEventListener('pagehide',()=>{tick();save()});
 function formatNumber(n){return Number.isFinite(n)?String(Math.round(n*100)/100):''}
