@@ -2,8 +2,8 @@
 (()=>{
 'use strict';
 const questions=ADV_QUESTIONS;
-const STORE='gaoyutong-area-advanced-v1',QUIZ_ID='gaoyutong-grade6-math-area-advanced-v1';
-const CHILD='高语桐',TERM='2026秋';
+const STORE='gaoyutong-area-advanced-circle-v2',QUIZ_ID='gaoyutong-grade6-math-area-advanced-circle-v2';
+const CHILD='高语桐',TERM='2026秋'; // v2新题单独记分，不覆盖原版v1成绩
 const SB_URL='https://iqlnwzxmtjjgzisufljd.supabase.co';
 const SB_KEY='sb_publishable_jnY3xbWPgPFBd6naW35bXQ_tzZcNOTE';
 const $=id=>document.getElementById(id);
@@ -246,7 +246,7 @@ async function syncCloud(){
    if(!r.data){
     r=await cloud.from('quiz_attempts_secure').insert({
       id:s.id,created_by:user.id,child_name:CHILD,quiz_id:QUIZ_ID,semester:TERM,
-      phase:'原创组合面积进阶实战卷',round_no:s.roundNo,total_questions:questions.length,
+      phase:'圆弧阴影进阶实战卷V2',round_no:s.roundNo,total_questions:questions.length,
       correct_questions:g.final,score:g.percent,completed_at:s.submittedAt
     });if(r.error)throw r.error;
    }
