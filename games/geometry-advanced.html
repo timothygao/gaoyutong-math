@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>面积侦探 · 六年级几何进阶实战卷</title>
+<title>面积侦探 · 圆与阴影面积进阶卷 V2</title>
 <style>
 :root{--ink:#20394b;--muted:#62778b;--blue:#0d778e;--bluebg:#e8f6f8;--border:#d9e7ed;--gold:#d08a30;--paper:#fff;--background:#f3f8fb}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#e8f7fc,var(--background) 38%,#fffefa);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -37,9 +37,9 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
 <body><main>
 <header class="hero">
  <div class="eyebrow">高语桐 · 六年级数学 · 独立进阶卷</div>
- <h1>面积侦探：几何进阶实战卷</h1>
- <p class="muted">从看懂全新图形，到选择算法、列式计算、说清原因。8 道原创进阶题 · π 统一取 3.14 · 不倒计时</p>
- <div class="row spaced"><span id="roundLabel" class="tag">第 1 轮</span><a href="../index.html">返回数学学习书架</a></div>
+ <h1>面积侦探：圆与阴影面积进阶卷</h1>
+ <p class="muted">8道原创圆弧挑战：弓形、月牙、半圆、扇形、重叠叶形和面积反推。先看图找关系，再列式计算。π 统一取3.14，无倒计时。</p>
+ <div class="row spaced"><span id="roundLabel" class="tag">圆弧进阶 V2 · 第1轮</span><a href="../index.html">返回数学学习书架</a></div>
 </header>
 <nav id="nav" aria-label="8道题导航"></nav>
 <div class="layout">
@@ -49,7 +49,7 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
   <p id="prompt" class="qtext"></p>
   <div class="diagram" id="diagram"><svg class="base-diagram" id="baseDiagram" viewBox="0 0 360 270" aria-label="题目几何示意图"></svg><svg class="draw-layer" id="drawLayer" viewBox="0 0 360 270" hidden aria-label="辅助线草稿层"></svg></div>
   <div class="row spaced">
-   <span class="muted">图形为示意图，计算以题目给出的数字为准</span>
+   <span class="muted">原创几何示意图，计算以题干数据为准；可以放大页面认真观察圆弧</span>
    <div class="row"><button id="drawToggle" class="small" type="button">✏️ 画辅助线（可选）</button><button id="undoDraw" class="small" type="button" disabled>撤销线</button><button id="clearDraw" class="small" type="button" disabled>清线</button></div>
   </div>
   <p class="muted">画辅助线的方法：点“画辅助线”，用手指在图上拖出线段。<strong>不画线也可以直接答题。</strong></p>
@@ -80,7 +80,7 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
 </section>
 <details id="cloudDetails">
  <summary>☁ 家庭云端 · 同步和恢复成绩</summary>
- <p class="muted">和原来的家庭学习题库使用同一 Supabase 数据库、同一家庭暗号，但本卷有独立编号。支持换设备恢复已交的整卷记录，不会自动覆盖正在做的草稿。</p>
+ <p class="muted">沿用原家庭Supabase和暗号；这次圆弧进阶是第2版，有独立试卷编号。上一版已做题记录保持原样，新题不继承旧题答案。换设备可以恢复已交卷的本版本记录。</p>
  <div class="row"><input id="familyPass" style="max-width:210px" type="password" placeholder="原家庭暗号"><button id="unlock" type="button">解锁家庭档案</button><button id="sync" type="button">同步已交卷成绩</button><button id="restore" type="button">从云端恢复历史</button></div>
  <p class="muted" id="cloudStatus" role="status">可以先离线练习，交卷后联网同步。</p>
 </details>
