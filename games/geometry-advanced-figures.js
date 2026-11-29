@@ -1,87 +1,88 @@
-/* 面积侦探·圆弧进阶卷 v2：八种原创 SVG 几何示意图
-   所有弧线、填充区域与对应题目的几何关系匹配。 */
+/* 《面积侦探》V3 八幅原创圆弧题示意图，不提供预设辅助线。 */
 function advancedGeometryFigure(type){
- const B='#b9e6f0',O='#405c71',D='#738da0',N='#fff';
- const line=(x1,y1,x2,y2,extra='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+O+'" stroke-width="2" '+extra+'/>';
- const text=(x,y,txt,cls='figure-label')=>'<text x="'+x+'" y="'+y+'" class="'+cls+'">'+txt+'</text>';
- const rect=(x,y,w,h,fill,more='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+O+'" stroke-width="2" '+more+'/>';
- const path=(d,fill,more='')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+O+'" stroke-width="2.3" stroke-linejoin="round" '+more+'/>';
+ const B='#a5dceb',X='#ecaa6e',O='#38556a',L='#718999',W='#fff';
+ const text=(x,y,t,cls='figure-label')=>'<text x="'+x+'" y="'+y+'" class="'+cls+'">'+t+'</text>';
+ const path=(d,fill,extra='')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+O+'" stroke-width="2" stroke-linejoin="round" '+extra+'/>';
+ const circ=(x,y,r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+O+'" stroke-width="2"/>';
+ const rect=(x,y,w,h,fill,extra='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+O+'" stroke-width="2" '+extra+'/>';
+ const line=(x1,y1,x2,y2,extra='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+O+'" stroke-width="1.9" '+extra+'/>';
  let v='';
  switch(type){
- case 'bowSegment':
-  v=path('M82 70 A140 140 0 0 1 222 210 L82 70 Z',B)+
-    line(82,70,82,210,'stroke-dasharray="5 4"')+
-    line(82,210,222,210,'stroke-dasharray="5 4"')+
-    '<path d="M82 197 H95 V210" fill="none" stroke="'+O+'" stroke-width="1.6"/>'+
-    text(65,224,'O')+text(27,147,'8 cm','figure-note')+
-    text(138,231,'8 cm','figure-note')+text(190,94,'蓝色弓形','figure-note');
+ case 'hiddenArbelos':
+  v=path('M40 205 A140 140 0 0 1 320 205 L40 205 Z',B)+
+    path('M40 205 A56 56 0 0 1 152 205 Z',W)+
+    path('M152 205 A84 84 0 0 1 320 205 Z',W)+
+    line(40,205,320,205)+
+    text(34,222,'A')+text(147,222,'P')+text(313,222,'B')+
+    text(93,246,'a','figure-note')+text(218,246,'b','figure-note')+
+    rect(164,231,91,29,W)+text(172,251,'ab = 96','figure-note')+
+    text(128,40,'蓝色区域','figure-note');
   break;
- case 'threeSemis':
-  v=path('M35 222 A145 145 0 0 1 325 222 L35 222 Z',B)+
-    path('M35 222 A58 58 0 0 1 151 222 L35 222 Z',N)+
-    path('M151 222 A87 87 0 0 1 325 222 L151 222 Z',N)+
-    line(35,222,325,222)+text(153,253,'20 cm','figure-note')+
-    text(66,231,'8 cm','figure-note')+text(230,231,'12 cm','figure-note')+
-    text(151,55,'大半圆','figure-note');
+ case 'exclusiveSectors':{
+  const q='M80 225 L80 45 A180 180 0 0 1 260 225 Z';
+  const s='M80 45 A90 90 0 0 0 260 45 Z';
+  v='<defs>'+
+    '<mask id="hideHalf" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="270"><rect width="360" height="270" fill="white"/><path d="'+s+'" fill="black"/></mask>'+
+    '<mask id="hideQuarter" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="270"><rect width="360" height="270" fill="white"/><path d="'+q+'" fill="black"/></mask></defs>'+
+    rect(80,45,180,180,'none')+
+    '<path d="'+q+'" fill="'+B+'" mask="url(#hideHalf)" stroke="none"/>'+
+    '<path d="'+s+'" fill="'+X+'" mask="url(#hideQuarter)" stroke="none"/>'+
+    path(q,'none')+path(s,'none')+
+    text(115,188,'蓝','figure-label')+text(216,73,'橙','figure-label')+
+    text(111,27,'上边是半圆直径','figure-note')+
+    text(13,241,'边长12 cm','figure-note');
   break;
- case 'circleSquare':
-  v='<circle cx="180" cy="135" r="104" fill="'+B+'" stroke="'+O+'" stroke-width="2.4"/>'+
-    '<polygon points="180,31 284,135 180,239 76,135" fill="white" stroke="'+O+'" stroke-width="2.5"/>'+
+ }
+ case 'diamondInverse':
+  v=circ(180,135,104,B)+
+    '<polygon points="180,31 284,135 180,239 76,135" fill="'+W+'" stroke="'+O+'" stroke-width="2.5"/>'+
     '<circle cx="180" cy="135" r="3.4" fill="'+O+'"/>'+
-    text(169,132,'O')+text(137,153,'正方形面积','figure-note')+
-    text(158,170,'72 cm²','figure-label')+
-    text(14,253,'蓝色：圆内、正方形外','figure-note');
+    text(188,131,'O')+text(181,22,'A')+text(291,139,'B')+text(180,256,'C')+text(63,139,'D')+
+    text(125,165,'蓝色共 41.04 cm²','figure-note');
   break;
- case 'cancelArcs':
-  v=rect(65,145,240,120,B)+
-    path('M65 145 A120 120 0 0 1 305 145 L65 145 Z',B)+
-    path('M65 145 A120 120 0 0 1 185 265 L65 265 Z',N)+
-    path('M185 265 A120 120 0 0 1 305 145 L305 265 Z',N)+
-    line(65,145,305,145,'stroke-dasharray="5 4"')+
-    text(160,20,'直径12 cm','figure-note')+
-    text(9,207,'高6 cm','figure-note')+
-    text(156,230,'蓝色保留','figure-note');
+ case 'hippocrates':
+  v=path('M95 100 A60 60 0 0 1 95 220 Z',B)+
+    path('M95 220 A80 80 0 0 1 255 220 Z',B)+
+    path('M95 100 A100 100 0 0 1 255 220 Z',W)+
+    line(95,100,95,220)+line(95,220,255,220)+line(95,100,255,220)+
+    '<path d="M95 204 H111 V220" fill="none" stroke="'+O+'" stroke-width="1.7"/>'+
+    text(76,238,'A')+text(260,225,'B')+text(79,94,'C')+
+    text(136,240,'8 cm','figure-note')+text(42,173,'6 cm','figure-note')+
+    text(188,115,'10 cm','figure-note')+
+    text(186,52,'蓝色月牙面积和','figure-note');
   break;
- case 'quarterRing':
-  v=path('M86 60 A150 150 0 0 1 236 210 L176 210 A90 90 0 0 0 86 120 Z',B)+
-    line(86,60,86,210,'stroke-dasharray="4 4"')+
-    line(86,210,236,210,'stroke-dasharray="4 4"')+
-    '<circle cx="86" cy="210" r="3.5" fill="'+O+'"/>'+
-    text(67,225,'O')+text(106,73,'外半径 10 cm','figure-note')+
-    text(117,196,'内半径 ?','figure-note')+
-    text(255,126,'90°','figure-label');
+ case 'lensInverse':
+  v=rect(80,35,200,200,'none')+
+    path('M80 35 A200 200 0 0 1 280 235 A200 200 0 0 1 80 35 Z',B)+
+    text(63,244,'A')+text(288,36,'C')+
+    text(139,141,'蓝色叶形','figure-note')+
+    text(145,157,'114 cm²','figure-label')+
+    text(115,256,'边长未知','figure-note');
   break;
- case 'annularArc':
-  v=path('M279 225 A154 154 0 0 0 16.1 116.1 L59.66 159.66 A92.4 92.4 0 0 1 217.4 225 Z',B)+
-    line(125,225,279,225,'stroke-dasharray="5 4"')+
-    line(125,225,16.1,116.1,'stroke-dasharray="5 4"')+
-    '<circle cx="125" cy="225" r="3.4" fill="'+O+'"/>'+
-    text(105,243,'O')+text(170,208,'r=6','figure-note')+
-    text(234,244,'R=10','figure-note')+
-    text(72,100,'135° 扇形带','figure-label');
+ case 'twoSemisOffset':
+  v=path('M80 80 A90 90 0 0 1 260 80 L260 200 A90 90 0 0 0 80 200 Z',B)+
+    rect(80,80,180,120,'none','stroke-dasharray="6 4" stroke="#718999"')+
+    text(145,67,'12 cm','figure-note')+text(26,147,'8 cm','figure-note')+
+    text(118,250,'面积是多少？','figure-note');
   break;
- case 'triangleInSemi':
-  v=path('M66 220 A114 114 0 0 1 294 220 L66 220 Z',B)+
-    path('M66 220 L180 106 L294 220 Z',N)+
-    line(180,106,180,220,'stroke-dasharray="5 4"')+
-    '<circle cx="180" cy="220" r="3.2" fill="'+O+'"/>'+
-    text(69,241,'A')+text(287,241,'B')+text(187,105,'C')+
-    text(142,181,'三角形','figure-note')+
-    text(155,198,'36 cm²','figure-label')+
-    text(194,235,'O','figure-note')+text(118,65,'半径未知','figure-note');
+ case 'equalRings':
+  v=circ(180,136,105,X)+circ(180,136,75,B)+circ(180,136,15,W)+
+    text(188,141,'O')+
+    text(198,169,'环Ⅰ','figure-note')+
+    text(254,181,'环Ⅱ','figure-note')+
+    text(14,32,'小圆面积 3.14 cm²','figure-note')+
+    text(16,257,'大圆总面积 153.86 cm²','figure-note')+
+    text(240,47,'两环等面积','figure-note');
   break;
- case 'lensTriangle':
-  v='<rect x="75" y="45" width="210" height="210" fill="none" stroke="'+D+'" stroke-width="1.8" stroke-dasharray="5 4"/>'+
-    path('M75 45 A210 210 0 0 1 285 255 A210 210 0 0 1 75 45 Z',B)+
-    path('M75 45 L285 255 L180 105 Z',N)+
-    '<circle cx="75" cy="255" r="3.4" fill="'+O+'"/>'+
-    '<circle cx="285" cy="45" r="3.4" fill="'+O+'"/>'+
-    text(55,41,'A')+text(292,261,'B')+text(169,100,'P')+
-    text(139,134,'白三角形','figure-note')+text(150,150,'21 cm²','figure-note')+
-    text(82,267,'O₁','figure-note')+text(290,41,'O₂','figure-note')+
-    text(126,24,'正方形边长 14 cm','figure-note');
+ case 'underdetermined':
+  v=path('M80 205 A155 155 0 0 1 280 205 Z',B)+
+    line(80,205,280,205)+
+    text(68,223,'A')+text(284,223,'B')+
+    text(151,224,'12 cm','figure-note')+
+    text(119,137,'圆心与半径均未标出','figure-note')+
+    text(132,250,'只给弦长','figure-note');
   break;
- default: v=rect(70,45,220,180,B);
+ default:v=rect(80,45,200,160,B);
  }
  return v;
 }
