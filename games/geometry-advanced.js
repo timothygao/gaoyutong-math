@@ -13,7 +13,8 @@ function newSession(round){return {id:uuid(),roundNo:round,startedAt:new Date().
 function valid(s){return s&&typeof s.id==='string'&&Array.isArray(s.records)&&s.records.length===questions.length&&s.records.every(r=>r&&Array.isArray(r.attempts))}
 function read(){try{const v=JSON.parse(localStorage.getItem(STORE));return v&&valid(v.active)?{active:v.active,history:Array.isArray(v.history)?v.history.filter(valid):[]}:null}catch{return null}}
 let data=read()||{active:newSession(1),history:[]};
-let index=0,stamp=Date.now(),pen=false,stroke=null,cloud=null,user=null,unlocked=false,cloudBusy=false;
+let index=0,stamp=Date.now(),pen=true,stroke=null,cloud=null,user=null,unlocked=false,cloudBusy=false;
+let pendingPoint=null, pointerGesture=null, suppressClickUntil=0;
 const active=()=>data.active,rec=()=>active().records[index],question=()=>questions[index];
 const filled=r=>r.checks>0||!!r.answer||!!r.reason||r.method!==null||r.hints>0||r.lines?.length>0;
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch{$('reportMessage').textContent='本机空间不足，请下载TXT报告留存。'}}
@@ -45,24 +46,117 @@ function renderFigure(){
 }
 function renderStrokes(){
  const layer=$('drawLayer');layer.replaceChildren();const NS='http://www.w3.org/2000/svg';
- for(const ln of rec().lines||[]){const a=document.createElementNS(NS,'line');
- for(const [k,v] of Object.entries({x1:ln[0],y1:ln[1],x2:ln[2],y2:ln[3],class:'line-mark'}))a.setAttribute(k,v);layer.append(a)}
- if(stroke){const a=document.createElementNS(NS,'line');
- for(const [k,v] of Object.entries({x1:stroke[0],y1:stroke[1],x2:stroke[2],y2:stroke[3],class:'line-mark'}))a.setAttribute(k,v);layer.append(a)}
- layer.hidden=!pen&&!(rec().lines||[]).length;layer.style.pointerEvents=pen?'auto':'none';
- $('drawToggle').classList.toggle('pen-on',pen);$('drawToggle').textContent=pen?'✓ 结束画线':'✏️ 画辅助线（可选）';
- $('undoDraw').disabled=!!active().submittedAt||!(rec().lines||[]).length;
- $('clearDraw').disabled=!!active().submittedAt||!(rec().lines||[]).length;
+ const make=(name,attrs)=>{const el=document.createElementNS(NS,name);for(const [key,val] of Object.entries(attrs))el.setAttribute(key,String(val));return el};
+ for(const [i,ln] of (rec().lines||[]).entries()){
+   layer.append(make('line',{x1:ln[0],y1:ln[1],x2:ln[2],y2:ln[3],class:'line-mark'}));
+   if(pen&&!active().submittedAt){
+     for(const end of [0,1]){
+       const circle=make('circle',{cx:ln[end*2],cy:ln[end*2+1],r:12,class:'line-handle',
+         'data-line':i,'data-end':end});
+       layer.append(circle);
+     }
+   }
+ }
+ if(stroke)layer.append(make('line',{x1:stroke[0],y1:stroke[1],x2:stroke[2],y2:stroke[3],class:'line-preview'}));
+ if(pendingPoint){
+   layer.append(make('circle',{cx:pendingPoint[0],cy:pendingPoint[1],r:6,class:'pending-anchor'}));
+ }
+ layer.hidden=!pen&&!(rec().lines||[]).length;
+ layer.style.pointerEvents=pen&&!active().submittedAt?'auto':'none';
+ $('drawToggle').classList.toggle('pen-on',pen);
+ $('drawToggle').textContent=pen?'✏️ 画线已开启':'✏️ 点击开启画线';
+ $('undoDraw').disabled=!!active().submittedAt||!(rec().lines||[]).length&&!pendingPoint;
+ $('clearDraw').disabled=!!active().submittedAt||!(rec().lines||[]).length&&!pendingPoint;
+ const count=(rec().lines||[]).length;
+ $('drawStatus').textContent=active().submittedAt?'已交卷：辅助线作为原始草稿保留。':
+ !pen?'辅助线暂时关闭；点击“开启画线”即可继续。':
+ pendingPoint?'已确定起点，请再点终点，或按住拖出一条线。':
+ '画线已开启：点击两次成线，也可手指拖动。端点可拖动调整。当前有 '+count+' 条辅助线。';
 }
-function pos(ev){const svg=$('drawLayer'),p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const m=svg.getScreenCTM();if(m){const pt=p.matrixTransform(m.inverse());return [Math.max(0,Math.min(360,pt.x)),Math.max(0,Math.min(270,pt.y))]}
- const rect=svg.getBoundingClientRect();return [(ev.clientX-rect.left)*360/rect.width,(ev.clientY-rect.top)*270/rect.height]}
-$('drawLayer').addEventListener('pointerdown',ev=>{if(!pen||active().submittedAt)return;ev.preventDefault();const [x,y]=pos(ev);stroke=[x,y,x,y];try{$('drawLayer').setPointerCapture(ev.pointerId)}catch{};renderStrokes()});
-$('drawLayer').addEventListener('pointermove',ev=>{if(!stroke)return;ev.preventDefault();const [x,y]=pos(ev);stroke[2]=x;stroke[3]=y;renderStrokes()});
-function endStroke(ev){if(!stroke)return;const l=stroke;stroke=null;if(Math.hypot(l[2]-l[0],l[3]-l[1])>=7){rec().lines??=[];rec().lines.push(l.map(x=>+x.toFixed(1)));save()}renderStrokes()}
-$('drawLayer').addEventListener('pointerup',endStroke);$('drawLayer').addEventListener('pointercancel',endStroke);
-$('drawToggle').onclick=()=>{if(active().submittedAt)return;pen=!pen;renderStrokes()};
-$('undoDraw').onclick=()=>{rec().lines.pop();save();renderStrokes()};
-$('clearDraw').onclick=()=>{if(!confirm('清除这道题的辅助线草稿？'))return;rec().lines=[];save();renderStrokes()};
+function rawPos(ev){
+ const svg=$('drawLayer'),p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;
+ const m=svg.getScreenCTM();if(m){const pt=p.matrixTransform(m.inverse());return [Math.max(3,Math.min(357,pt.x)),Math.max(3,Math.min(267,pt.y))]}
+ const r=svg.getBoundingClientRect();return [Math.max(3,Math.min(357,(ev.clientX-r.left)*360/r.width)),Math.max(3,Math.min(267,(ev.clientY-r.top)*270/r.height))]
+}
+function drawPos(ev){
+ const v=rawPos(ev);
+ let closest=null,distance=Infinity;
+ for(const l of rec().lines||[])for(let k=0;k<4;k+=2){
+  const d=Math.hypot(l[k]-v[0],l[k+1]-v[1]);if(d<distance){distance=d;closest=[l[k],l[k+1]];}
+ }
+ if(closest&&distance<12)return closest;
+ return v.map(x=>Math.round(x/2)*2);
+}
+function addLine(a,b){
+ if(Math.hypot(a[0]-b[0],a[1]-b[1])<5)return false;
+ const l=[...a,...b].map(x=>Math.round(x*10)/10);
+ rec().lines??=[];rec().lines.push(l);save();return true;
+}
+$('drawLayer').addEventListener('pointerdown',ev=>{
+ if(!pen||active().submittedAt)return;
+ ev.preventDefault();
+ const lineNumber=ev.target.getAttribute?.('data-line');
+ const endNumber=ev.target.getAttribute?.('data-end');
+ if(lineNumber!==null&&lineNumber!==undefined&&endNumber!==null&&endNumber!==undefined){
+   pointerGesture={type:'endpoint',index:Number(lineNumber),end:Number(endNumber),pointerId:ev.pointerId,
+      original:rec().lines[Number(lineNumber)]?.slice(),start:[ev.clientX,ev.clientY],dragged:false};
+ }else{
+   const xy=drawPos(ev);
+   pointerGesture={type:'line',start:xy,pointerId:ev.pointerId,
+     screen:[ev.clientX,ev.clientY],dragged:false};
+ }
+ try{$('drawLayer').setPointerCapture(ev.pointerId)}catch{}
+});
+$('drawLayer').addEventListener('pointermove',ev=>{
+ const g=pointerGesture;
+ if(!g||g.pointerId!==ev.pointerId||!pen||active().submittedAt)return;
+ const screenDistance=Math.hypot(ev.clientX-(g.screen?.[0]??g.start[0]),ev.clientY-(g.screen?.[1]??g.start[1]));
+ if(screenDistance<7&&!g.dragged)return;
+ g.dragged=true;
+ const xy=drawPos(ev);
+ if(g.type==='endpoint'){
+   const ln=rec().lines?.[g.index];if(!ln)return;
+   ln[g.end*2]=xy[0];ln[g.end*2+1]=xy[1];
+ }else{
+   const start=pendingPoint||g.start;stroke=[start[0],start[1],xy[0],xy[1]];
+ }
+ renderStrokes();
+});
+function finishPointer(ev,cancel=false){
+ const g=pointerGesture;if(!g||g.pointerId!==ev.pointerId)return;
+ pointerGesture=null;
+ try{$('drawLayer').releasePointerCapture(ev.pointerId)}catch{}
+ if(g.type==='endpoint'){
+   if(g.dragged){save();suppressClickUntil=Date.now()+450}
+ }else if(g.dragged){
+   const st=stroke;stroke=null;pendingPoint=null;
+   if(!cancel&&st)addLine(st.slice(0,2),st.slice(2,4));
+   suppressClickUntil=Date.now()+450;
+ }
+ renderStrokes();
+}
+$('drawLayer').addEventListener('pointerup',ev=>finishPointer(ev));
+$('drawLayer').addEventListener('pointercancel',ev=>finishPointer(ev,true));
+$('drawLayer').addEventListener('click',ev=>{
+ if(!pen||active().submittedAt||Date.now()<suppressClickUntil)return;
+ if(ev.target.hasAttribute?.('data-line'))return; // handle click never creates new line
+ const xy=drawPos(ev);
+ if(!pendingPoint){pendingPoint=xy;renderStrokes();return}
+ if(!addLine(pendingPoint,xy)){
+   pendingPoint=xy;
+ }else pendingPoint=null;
+ renderStrokes();
+});
+$('drawToggle').onclick=()=>{if(active().submittedAt)return;pen=!pen;stroke=null;pendingPoint=null;pointerGesture=null;renderStrokes()};
+$('undoDraw').onclick=()=>{
+ if(pendingPoint){pendingPoint=null}else rec().lines.pop();
+ save();renderStrokes();
+};
+$('clearDraw').onclick=()=>{
+ if(!rec().lines?.length){pendingPoint=null;renderStrokes();return}
+ if(!confirm('清除本题全部辅助线草稿？'))return;
+ pendingPoint=null;rec().lines=[];save();renderStrokes();
+};
 function renderFeedback(){
  const f=$('feedback'),r=rec(),q=question();
  if(r.lastFeedback){f.hidden=false;f.className='feedback '+(r.lastCorrect?'ok':'warn');f.textContent=r.lastFeedback}
@@ -76,7 +170,7 @@ function renderFeedback(){
  $('next').textContent=index===questions.length-1?'查看答题报告':'下一题 →';
 }
 function load(i){
- tick();index=i;stamp=Date.now();const r=rec(),q=question();r.started=true;
+ tick();index=i;stamp=Date.now();pendingPoint=null;stroke=null;pointerGesture=null;pen=true;const r=rec(),q=question();r.started=true;
  $('stageLabel').textContent=q.stage+' · 原创几何进阶';
  $('questionNumber').textContent=i+1;$('progressLabel').textContent=(i+1)+' / '+questions.length;
  $('questionTitle').textContent=q.title;$('prompt').textContent=q.prompt;$('answer').value=r.answer||'';
