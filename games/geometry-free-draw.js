@@ -1,6 +1,6 @@
 /* 几何造图局 · 自由找点和构造扩展。随 HTML 内联发布，离线仍可运行。 */
 function installGeometryFreeDraw(){
-  let tool='point', moving=null, moved=false;
+  let tool='line', moving=null, moved=false, suppressClickUntil=0;
   const oldFinish=finish, oldRecord=geoRecord, oldTemplate=geoTemplate;
   const originalStatus=status;
   function freeState(){
@@ -31,6 +31,15 @@ function installGeometryFreeDraw(){
     if(m){const out=p.matrixTransform(m.inverse());x=out.x;y=out.y;}
     else {const box=svg.getBoundingClientRect();x=(ev.clientX-box.left)*360/box.width;y=(ev.clientY-box.top)*270/box.height;}
     x=Math.max(5,Math.min(355,x));y=Math.max(5,Math.min(265,y));
+    // 不提前显示关键点；只有孩子已点到附近时，给予轻微的容错吸附。
+    if($('snapGrid').checked){
+      let nearest=null, distance=Infinity;
+      for(const target of Object.values(L().pts)){
+        const d=Math.hypot(x-target[0],y-target[1]);
+        if(d<distance){distance=d;nearest=target;}
+      }
+      if(nearest&&distance<=13)return [nearest[0],nearest[1]];
+    }
     const unit=$('snapGrid').checked?5:0;
     return unit?[Math.round(x/unit)*unit,Math.round(y/unit)*unit]:[+x.toFixed(1),+y.toFixed(1)];
   }
@@ -40,7 +49,7 @@ function installGeometryFreeDraw(){
     if(s.undoStack.length>60)s.undoStack.shift();
   }
   function put(xy){
-    const s=freeState();let old=s.points.find(p=>Math.hypot(p.x-xy[0],p.y-xy[1])<8);
+    const s=freeState();let old=s.points.find(p=>Math.hypot(p.x-xy[0],p.y-xy[1])<16);
     if(old)return old.id;
     markUndo();const id=pid();s.points.push({id,x:xy[0],y:xy[1]});return id;
   }
@@ -70,7 +79,7 @@ function installGeometryFreeDraw(){
         const delta=Math.hypot(p.x-xy[0],p.y-xy[1]);
         if(delta<d){d=delta;best=name;}
       }
-      return d<=11?best:null;
+      return d<=17?best:null;
     };
     const edges=s.segments.map(([a,b])=>{const x=nearest(a),y=nearest(b);return x&&y&&x!==y?key(x,y):null;});
     if(edges.some(x=>!x)||new Set(edges).size!==edges.length)return {match:null,partial:false};
@@ -97,22 +106,23 @@ function installGeometryFreeDraw(){
     }
     for(const [i,p] of s.points.entries()){
       const g=svgEl('g',{'data-free-id':p.id,role:'button',tabindex:s.drawOK?-1:0,'aria-label':'自己放置的第'+(i+1)+'个点'});
-      g.append(svgEl('circle',{cx:p.x,cy:p.y,r:13,class:'node-touch'}));
-      g.append(svgEl('circle',{cx:p.x,cy:p.y,r:5,class:'user-node'+(s.selected===p.id?' hot':'')}));
+      g.append(svgEl('circle',{cx:p.x,cy:p.y,r:21,class:'node-touch'}));
+      g.append(svgEl('circle',{cx:p.x,cy:p.y,r:6.5,class:'user-node'+(s.selected===p.id?' hot':'')}));
       const t=svgEl('text',{x:p.x+8,y:p.y-9,class:'user-label'});t.textContent=i+1;g.append(t);
-      g.addEventListener('click',ev=>{ev.stopPropagation();if(!moving)select(p.id);});
+      g.addEventListener('click',ev=>{ev.stopPropagation();if(!moving&&Date.now()>=suppressClickUntil)select(p.id);});
       g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(p.id);}});
       g.addEventListener('pointerdown',ev=>{
-        if(tool!=='move'||s.drawOK)return;
-        ev.preventDefault();ev.stopPropagation();markUndo();
-        moving={id:p.id,pointerId:ev.pointerId};moved=false;svg.setPointerCapture(ev.pointerId);
+        if(s.drawOK)return;
+        // 所有模式都可按住现有点直接拖动，不再需要先切到“移动点”。
+        ev.stopPropagation();
+        moving={id:p.id,pointerId:ev.pointerId,startX:ev.clientX,startY:ev.clientY,drag:false};
+        moved=false;
       });
       svg.append(g);
     }
     $('selection').textContent=s.drawOK?'构造已通过。':
-      tool==='point'?'放点模式：点击任意位置建立自己的点（目前 '+s.points.length+' 个点）。':
-      tool==='move'?'移动点模式：按住并拖动自己放的点。':
-      s.selected?'已选中点 '+(s.points.findIndex(p=>p.id===s.selected)+1)+'，再点另一位置完成连线。':'连线模式：先点一个位置或已有点，再点另一个位置。';
+      tool==='point'?'单独放点：点击图上任意位置，放好后可直接拖动调整。':
+      s.selected?'第一端已经选好，请点第二个位置；点偏了可以拖动修正。':'画线：在想要的位置点一下，再点第二下就连成线。点偏了直接拖动圆点。';
     $('undo').disabled=s.drawOK||!(s.undoStack?.length);
     $('clear').disabled=s.drawOK||!s.segments.length;
     $('clearAll').disabled=s.drawOK||!(s.points.length||s.segments.length);
@@ -176,19 +186,34 @@ function installGeometryFreeDraw(){
     $('note').value=s.note||'';$('constructExplain').value=s.note||'';
     $('next').disabled=!s.passed;$('next').textContent=i===levels.length-1?'查看本次练习记录':'下一关';
     message(s.lastMsg||'先自己找点，再连接辅助线。',s.lastKind||'');
-    stats();renderNav();mode('point');showReason();tick();
+    stats();renderNav();mode('line');showReason();tick();
   };
   $('svg').addEventListener('click',ev=>{
-    if(S().drawOK||tool==='move'||moving||ev.target.closest?.('[data-free-id]'))return;
+    if(Date.now()<suppressClickUntil||S().drawOK||tool==='move'||moving||ev.target.closest?.('[data-free-id]'))return;
     const id=put(snap(ev));
     if(tool==='line')select(id);else{S().selected=null;draw();}
   });
   $('svg').addEventListener('pointermove',ev=>{
     if(!moving||moving.pointerId!==ev.pointerId||S().drawOK)return;
-    const p=point(moving.id);if(!p)return;const [x,y]=snap(ev);p.x=x;p.y=y;moved=true;draw();
+    const dx=ev.clientX-moving.startX,dy=ev.clientY-moving.startY;
+    if(!moving.drag){
+      if(Math.hypot(dx,dy)<6)return; // 轻点仍然是选择连线端点，不误触为拖动
+      markUndo();moving.drag=true;moved=true;
+      try{$('svg').setPointerCapture(ev.pointerId)}catch(_){}
+    }
+    const p=point(moving.id);if(!p)return;
+    const [x,y]=snap(ev);p.x=x;p.y=y;draw();
   });
-  const stopMove=ev=>{if(!moving||moving.pointerId!==ev.pointerId)return;
-    moving=null;draw();geoSave();};
+  const stopMove=ev=>{
+    if(!moving||moving.pointerId!==ev.pointerId)return;
+    const dragged=moving.drag;
+    moving=null;
+    if(dragged){
+      suppressClickUntil=Date.now()+500; // 防止松开手指又误生成一个点
+      try{$('svg').releasePointerCapture(ev.pointerId)}catch(_){}
+      draw();geoSave();
+    }
+  };
   $('svg').addEventListener('pointerup',stopMove);
   $('svg').addEventListener('pointercancel',stopMove);
   $('toolPoint').onclick=()=>mode('point');
