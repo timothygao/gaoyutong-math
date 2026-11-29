@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>面积侦探 · 圆与阴影面积进阶卷 V2</title>
+<title>面积侦探 · 圆形奥数挑战 V3</title>
 <style>
 :root{--ink:#20394b;--muted:#62778b;--blue:#0d778e;--bluebg:#e8f6f8;--border:#d9e7ed;--gold:#d08a30;--paper:#fff;--background:#f3f8fb}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#e8f7fc,var(--background) 38%,#fffefa);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -32,14 +32,22 @@ details{background:#fff;border:1px solid var(--border);border-radius:14px;paddin
 .line-mark{stroke:#dc8c27;stroke-width:3;stroke-dasharray:6 4;pointer-events:none}.figure-label{font-size:15px;fill:#314a5f;font-weight:700}.figure-note{font-size:12px;fill:#5c7485}
 footer{font-size:13px;color:var(--muted);margin:22px 5px}
 @media(max-width:770px){.layout{grid-template-columns:1fr}.hero,.card{padding:14px}#nav{grid-template-columns:repeat(4,1fr)}.navbtn{font-size:13px;min-height:43px}.actions button{flex:1}.diagram{margin:10px -4px}}
+
+/* 触屏：两次点击成线、手指拖动画线、端点调节 */
+.diagram .draw-layer{touch-action:none;cursor:crosshair;z-index:2}
+.diagram .draw-layer[hidden]{display:none!important}
+.diagram .line-handle{fill:#fff4d6;stroke:#b8711d;stroke-width:2.2;cursor:grab}
+.diagram .pending-anchor{fill:#efa22b;stroke:#fff;stroke-width:2.2;pointer-events:none}
+.diagram .line-preview{stroke:#ed9e27;stroke-width:2.4;stroke-dasharray:5 5;pointer-events:none}
+#drawStatus{min-height:22px;color:#315c71}#reason{min-height:100px}
 </style>
 </head>
 <body><main>
 <header class="hero">
  <div class="eyebrow">高语桐 · 六年级数学 · 独立进阶卷</div>
- <h1>面积侦探：圆与阴影面积进阶卷</h1>
- <p class="muted">8道原创圆弧挑战：弓形、月牙、半圆、扇形、重叠叶形和面积反推。先看图找关系，再列式计算。π 统一取3.14，无倒计时。</p>
- <div class="row spaced"><span id="roundLabel" class="tag">圆弧进阶 V2 · 第1轮</span><a href="../index.html">返回数学学习书架</a></div>
+ <h1>面积侦探：圆与曲边奥数挑战</h1>
+ <p class="muted">八道开放式圆形奥数挑战：不给现成算法，不预画答案辅助线。观察、画线、推导、计算或判断条件是否充分。π取3.14，无倒计时。</p>
+ <div class="row spaced"><span id="roundLabel" class="tag">开放挑战 V3 · 第1轮</span><a href="../index.html">返回数学学习书架</a></div>
 </header>
 <nav id="nav" aria-label="8道题导航"></nav>
 <div class="layout">
@@ -49,30 +57,31 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
   <p id="prompt" class="qtext"></p>
   <div class="diagram" id="diagram"><svg class="base-diagram" id="baseDiagram" viewBox="0 0 360 270" aria-label="题目几何示意图"></svg><svg class="draw-layer" id="drawLayer" viewBox="0 0 360 270" hidden aria-label="辅助线草稿层"></svg></div>
   <div class="row spaced">
-   <span class="muted">原创几何示意图，计算以题干数据为准；可以放大页面认真观察圆弧</span>
-   <div class="row"><button id="drawToggle" class="small" type="button">✏️ 画辅助线（可选）</button><button id="undoDraw" class="small" type="button" disabled>撤销线</button><button id="clearDraw" class="small" type="button" disabled>清线</button></div>
+   <span class="muted">自主画辅助线，图中不预先展示标准线</span>
+   <div class="row"><button id="drawToggle" class="small pen-on" type="button">✏️ 画线已开启</button><button id="undoDraw" class="small" type="button" disabled>撤销线</button><button id="clearDraw" class="small" type="button" disabled>清除线</button></div>
   </div>
-  <p class="muted">画辅助线的方法：点“画辅助线”，用手指在图上拖出线段。<strong>不画线也可以直接答题。</strong></p>
+  <p id="drawStatus" class="muted" role="status">直接在图上点一下起点，再点终点就能画一条线；也支持拖出线段。画错后可拖动端点修正。</p>
  </section>
  <section class="card">
-  <div class="eyebrow">第 <span id="questionNumber">1</span> 题 · 选方法 + 算结果</div>
-  <label>① 你准备采用哪一种面积关系？</label>
-  <div id="methods" aria-label="解题策略选项"></div>
-  <label for="answer">② 算一算，写出结果</label>
-  <div class="unitwrap"><input id="answer" inputmode="decimal" autocomplete="off" placeholder="填数字，例如 26.52" type="text"><strong id="unit">cm²</strong></div>
-  <label for="reason">③ 写下你的算式或理由（建议填写）</label>
-  <textarea id="reason" placeholder="例如：我先算……，再减去……，因为……"></textarea>
+  <div class="eyebrow">第 <span id="questionNumber">1</span> 题 · 自主思考 + 开放作答</div>
+  <div id="methods" hidden aria-hidden="true"></div>
+  <label for="reason">① 写出面积关系、关键算式或判断依据</label>
+  <textarea id="reason" rows="3" placeholder="你发现哪些面积相等或抵消？怎样推导？条件为什么足够或不足？"></textarea>
+  <label style="font-size:13px;font-weight:400;display:flex;align-items:center;gap:8px"><input id="paperWork" type="checkbox" style="width:auto">我已在纸上列式或说明（需要家长查看纸面）</label>
+  <label for="answer">② 填写最后答案（数字或“无法确定”）</label>
+  <div class="unitwrap"><input id="answer" inputmode="text" autocomplete="off" placeholder="请独立思考后填写" type="text"><strong id="unit">cm²</strong></div>
+  <p class="muted">不再给方法选择题。系统只能核对结果，家长应核实推导；提示和解析不会算作独立首答。</p>
   <div class="row stat"><span>检查次数 <strong id="checkCount">0</strong></span><span>提示次数 <strong id="hintCount">0</strong></span><span>本题用时 <strong id="timer">0:00</strong></span></div>
   <div class="actions"><button id="hint" type="button">给一点提示</button><button class="primary" id="check" type="button">检查本题</button></div>
   <div id="hintBox" class="hints" hidden></div>
   <div id="feedback" class="feedback" role="status" hidden></div>
-  <div class="actions"><button id="showSolution" class="small" type="button">查看完整解析</button><button id="parentApprove" class="small" type="button" hidden>家长核实另一种算法</button><button id="next" type="button">下一题 →</button></div>
+  <div class="actions"><button id="showSolution" class="small" type="button">查看完整解析</button><button id="parentApprove" class="small" type="button" hidden>家长核实推导</button><button id="next" type="button">下一题 →</button></div>
   <div id="solution" class="solution" hidden></div>
  </section>
 </div>
 <section class="card report" id="report">
  <div class="row spaced"><h2>本次试卷与学习记录</h2><span id="roundSummary" class="tag"></span></div>
- <p class="muted">记录首答、订正、提示、计算方法和思路解释，不把“看完答案后做对”算成独立首答正确。</p>
+ <p class="muted">记录自行推理、首答、订正、提示、草稿辅助线。数字正确不等于完整证明；需要核对孩子的算式。</p>
  <div class="row"><button id="submit" class="primary" type="button">交卷并保存本轮报告</button><button id="newRound" type="button">开始下一轮</button><button id="download" type="button">下载学习报告 TXT</button></div>
  <div id="reportMessage" class="feedback" role="status"></div>
  <div class="scroll" id="reportTable"></div>
@@ -80,11 +89,11 @@ footer{font-size:13px;color:var(--muted);margin:22px 5px}
 </section>
 <details id="cloudDetails">
  <summary>☁ 家庭云端 · 同步和恢复成绩</summary>
- <p class="muted">沿用原家庭Supabase和暗号；这次圆弧进阶是第2版，有独立试卷编号。上一版已做题记录保持原样，新题不继承旧题答案。换设备可以恢复已交卷的本版本记录。</p>
+ <p class="muted">沿用家庭Supabase与原家庭暗号；V3新题采用独立试卷编号，V1/V2旧成绩保留，不会错配到新题。</p>
  <div class="row"><input id="familyPass" style="max-width:210px" type="password" placeholder="原家庭暗号"><button id="unlock" type="button">解锁家庭档案</button><button id="sync" type="button">同步已交卷成绩</button><button id="restore" type="button">从云端恢复历史</button></div>
  <p class="muted" id="cloudStatus" role="status">可以先离线练习，交卷后联网同步。</p>
 </details>
-<footer>本卷为数学练习，不是能力排名。答案与解析用于订正；如提出题目选项之外的合理方法，可以写下推理，请家长核实。原来的《几何造图局》七关不会受到影响。</footer>
+<footer>本卷是开放式圆形奥数挑战，不是排名。系统仅核对结果，推导要由家长查看文字或纸上解法；第8题可以答“无法确定”。原《几何造图局》不变。</footer>
 </main>
 <script src="geometry-advanced-data.js"></script>
 <script src="geometry-advanced-figures.js"></script>
