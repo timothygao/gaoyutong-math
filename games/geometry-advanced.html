@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>面积侦探 · 六年级几何进阶实战卷</title>
+<style>
+:root{--ink:#20394b;--muted:#62778b;--blue:#0d778e;--bluebg:#e8f6f8;--border:#d9e7ed;--gold:#d08a30;--paper:#fff;--background:#f3f8fb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#e8f7fc,var(--background) 38%,#fffefa);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1160px;margin:0 auto;padding:20px 14px 65px}a{color:#146b8a}
+h1{font-size:clamp(25px,4vw,32px);margin:4px 0}h2{font-size:21px;margin:2px 0 9px}h3{font-size:16px;margin:8px 0}p{margin:7px 0}
+.hero,.card{background:var(--paper);border:1px solid var(--border);border-radius:17px;padding:18px;box-shadow:0 6px 24px #164b6b0b}.hero{padding:22px}
+.eyebrow{font-size:12px;color:var(--blue);font-weight:750;letter-spacing:.07em}.muted{font-size:13px;color:var(--muted)}
+.tag{font-size:12px;color:#18778d;background:var(--bluebg);border-radius:7px;padding:3px 8px;display:inline-block;margin:4px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spaced{justify-content:space-between}
+button{font:inherit;cursor:pointer;border:1px solid #cbdce4;color:var(--ink);background:white;border-radius:10px;padding:9px 13px}button:hover:not(:disabled){border-color:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}button.small{font-size:13px;padding:6px 10px}.choice{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;margin:7px 0;padding:10px;background:#fff}.choice.selected{background:var(--bluebg);border:2px solid #2794a3}.choice span{font-size:14px}
+#nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0}.navbtn{padding:8px 2px;font-size:13px}.navbtn.current{background:#1a455c;color:white}.navbtn.done{background:#e4f4ea;color:#23684b}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,1fr);gap:14px;align-items:start}
+.diagram{position:relative;margin:13px 0 8px;background:radial-gradient(#e4ecf1 .8px,transparent .8px) 0 0/18px 18px,#fafdff;border:1px solid #d9e5eb;border-radius:12px;overflow:hidden}
+.diagram svg{display:block;width:100%;height:auto;max-height:390px}.diagram svg.base-diagram{pointer-events:none}.diagram .draw-layer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:all}
+.pen-on{border-color:var(--gold);color:#945d0b;background:#fff5e1}#drawLayer[hidden]{display:none}
+.qtext{font-size:16px;margin:10px 0}label{font-size:14px;font-weight:650;display:block;margin:10px 0 4px}
+input[type=number],input[type=password],textarea,select{width:100%;padding:10px;border:1px solid #c8dbe5;border-radius:9px;font:inherit;color:var(--ink);background:white}
+textarea{min-height:66px;resize:vertical}input:focus,textarea:focus{outline:2px solid #a5dce4}
+.unitwrap{display:flex;align-items:center;gap:9px}.unitwrap input{max-width:260px}.unitwrap strong{white-space:nowrap}
+.hints,.feedback,.solution{padding:11px 13px;border-radius:10px;background:#f0f6fa;margin-top:10px;font-size:14px}.feedback.ok{background:#e4f4e9;color:#205c3c}.feedback.warn{background:#fff3de;color:#845619}.solution{border:1px solid #cee0e7;background:#f8fcff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.actions button{min-height:42px}.actions .primary{flex:1}
+.stat{font-size:13px;color:var(--muted)}.stat strong{color:var(--ink)}
+details{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 15px;margin-top:14px}summary{cursor:pointer;font-weight:700}
+.report{margin-top:16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;border-bottom:1px solid #e2edf2;text-align:left;vertical-align:top}th{color:#5c7384}.scroll{overflow:auto}
+#report[hidden],#solution[hidden],#feedback[hidden],[hidden]{display:none!important}.key{font-weight:700;color:var(--blue)}
+.line-mark{stroke:#dc8c27;stroke-width:3;stroke-dasharray:6 4;pointer-events:none}.figure-label{font-size:15px;fill:#314a5f;font-weight:700}.figure-note{font-size:12px;fill:#5c7485}
+footer{font-size:13px;color:var(--muted);margin:22px 5px}
+@media(max-width:770px){.layout{grid-template-columns:1fr}.hero,.card{padding:14px}#nav{grid-template-columns:repeat(4,1fr)}.navbtn{font-size:13px;min-height:43px}.actions button{flex:1}.diagram{margin:10px -4px}}
+</style>
+</head>
+<body><main>
+<header class="hero">
+ <div class="eyebrow">高语桐 · 六年级数学 · 独立进阶卷</div>
+ <h1>面积侦探：几何进阶实战卷</h1>
+ <p class="muted">从看懂图形，到选择算法、列式计算、说清原因。8 道进阶题 · π 统一取 3.14 · 不倒计时</p>
+ <div class="row spaced"><span id="roundLabel" class="tag">第 1 轮</span><a href="../index.html">返回数学学习书架</a></div>
+</header>
+<nav id="nav" aria-label="8道题导航"></nav>
+<div class="layout">
+ <section class="card">
+  <div class="row spaced"><span class="eyebrow" id="stageLabel"></span><span class="tag" id="progressLabel"></span></div>
+  <h2 id="questionTitle"></h2>
+  <p id="prompt" class="qtext"></p>
+  <div class="diagram" id="diagram"><svg class="base-diagram" id="baseDiagram" viewBox="0 0 360 270" aria-label="题目几何示意图"></svg><svg class="draw-layer" id="drawLayer" viewBox="0 0 360 270" hidden aria-label="辅助线草稿层"></svg></div>
+  <div class="row spaced">
+   <span class="muted">图形为示意图，计算以题目给出的数字为准</span>
+   <div class="row"><button id="drawToggle" class="small" type="button">✏️ 画辅助线（可选）</button><button id="undoDraw" class="small" type="button" disabled>撤销线</button><button id="clearDraw" class="small" type="button" disabled>清线</button></div>
+  </div>
+  <p class="muted">画辅助线的方法：点“画辅助线”，用手指在图上拖出线段。<strong>不画线也可以直接答题。</strong></p>
+ </section>
+ <section class="card">
+  <div class="eyebrow">第 <span id="questionNumber">1</span> 题 · 选方法 + 算结果</div>
+  <label>① 你准备采用哪一种面积关系？</label>
+  <div id="methods" aria-label="解题策略选项"></div>
+  <label for="answer">② 算一算，写出结果</label>
+  <div class="unitwrap"><input id="answer" inputmode="decimal" autocomplete="off" placeholder="填数字，例如 26.52" type="text"><strong id="unit">cm²</strong></div>
+  <label for="reason">③ 写下你的算式或理由（建议填写）</label>
+  <textarea id="reason" placeholder="例如：我先算……，再减去……，因为……"></textarea>
+  <div class="row stat"><span>检查次数 <strong id="checkCount">0</strong></span><span>提示次数 <strong id="hintCount">0</strong></span><span>本题用时 <strong id="timer">0:00</strong></span></div>
+  <div class="actions"><button id="hint" type="button">给一点提示</button><button class="primary" id="check" type="button">检查本题</button></div>
+  <div id="hintBox" class="hints" hidden></div>
+  <div id="feedback" class="feedback" role="status" hidden></div>
+  <div class="actions"><button id="showSolution" class="small" type="button">查看完整解析</button><button id="parentApprove" class="small" type="button" hidden>家长核实另一种算法</button><button id="next" type="button">下一题 →</button></div>
+  <div id="solution" class="solution" hidden></div>
+ </section>
+</div>
+<section class="card report" id="report">
+ <div class="row spaced"><h2>本次试卷与学习记录</h2><span id="roundSummary" class="tag"></span></div>
+ <p class="muted">记录首答、订正、提示、计算方法和思路解释，不把“看完答案后做对”算成独立首答正确。</p>
+ <div class="row"><button id="submit" class="primary" type="button">交卷并保存本轮报告</button><button id="newRound" type="button">开始下一轮</button><button id="download" type="button">下载学习报告 TXT</button></div>
+ <div id="reportMessage" class="feedback" role="status"></div>
+ <div class="scroll" id="reportTable"></div>
+ <div class="row"><label for="historySelect" style="margin:0">查看历史练习</label><select id="historySelect" style="max-width:280px"></select><button id="openHistory" type="button">查看记录</button></div>
+</section>
+<details id="cloudDetails">
+ <summary>☁ 家庭云端 · 同步和恢复成绩</summary>
+ <p class="muted">和原来的家庭学习题库使用同一 Supabase 数据库、同一家庭暗号，但本卷有独立编号。支持换设备恢复已交的整卷记录，不会自动覆盖正在做的草稿。</p>
+ <div class="row"><input id="familyPass" style="max-width:210px" type="password" placeholder="原家庭暗号"><button id="unlock" type="button">解锁家庭档案</button><button id="sync" type="button">同步已交卷成绩</button><button id="restore" type="button">从云端恢复历史</button></div>
+ <p class="muted" id="cloudStatus" role="status">可以先离线练习，交卷后联网同步。</p>
+</details>
+<footer>本卷为数学练习，不是能力排名。答案与解析用于订正；如提出题目选项之外的合理方法，可以写下推理，请家长核实。原来的《几何造图局》七关不会受到影响。</footer>
+</main>
+<script src="geometry-advanced-data.js"></script>
+<script src="geometry-advanced.js"></script>
+</body></html>
