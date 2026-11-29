@@ -41,15 +41,15 @@ function advancedGeometryFigure(type){
     text(125,165,'蓝色共 41.04 cm²','figure-note');
   break;
  case 'hippocrates':
-  v=path('M95 100 A60 60 0 0 1 95 220 Z',B)+
-    path('M95 220 A80 80 0 0 1 255 220 Z',B)+
-    path('M95 100 A100 100 0 0 1 255 220 Z',W)+
-    line(95,100,95,220)+line(95,220,255,220)+line(95,100,255,220)+
-    '<path d="M95 204 H111 V220" fill="none" stroke="'+O+'" stroke-width="1.7"/>'+
-    text(76,238,'A')+text(260,225,'B')+text(79,94,'C')+
-    text(136,240,'8 cm','figure-note')+text(42,173,'6 cm','figure-note')+
-    text(188,115,'10 cm','figure-note')+
-    text(186,52,'蓝色月牙面积和','figure-note');
+  v=path('M120 60 A45 45 0 0 0 120 150 Z',B)+
+    path('M120 150 A60 60 0 0 0 240 150 Z',B)+
+    path('M120 60 A75 75 0 0 0 240 150 Z',W)+
+    line(120,60,120,150)+line(120,150,240,150)+line(120,60,240,150)+
+    '<path d="M120 137 H133 V150" fill="none" stroke="'+O+'" stroke-width="1.7"/>'+
+    text(103,166,'A')+text(247,155,'B')+text(107,53,'C')+
+    text(167,168,'8 cm','figure-note')+text(67,105,'6 cm','figure-note')+
+    text(190,93,'10 cm','figure-note')+
+    text(155,238,'两块蓝色月牙','figure-note');
   break;
  case 'lensInverse':
   v=rect(80,35,200,200,'none')+
