@@ -2,13 +2,13 @@
 (()=>{
 'use strict';
 const questions=ADV_QUESTIONS;
-const STORE='gaoyutong-area-advanced-circle-v2',QUIZ_ID='gaoyutong-grade6-math-area-advanced-circle-v2';
-const CHILD='高语桐',TERM='2026秋'; // v2新题单独记分，不覆盖原版v1成绩
+const STORE='gaoyutong-area-advanced-olympiad-v3',QUIZ_ID='gaoyutong-grade6-math-area-advanced-olympiad-v3';
+const CHILD='高语桐',TERM='2026秋'; // V3 独立记录，不覆盖V1/V2任何已答卷数据
 const SB_URL='https://iqlnwzxmtjjgzisufljd.supabase.co';
 const SB_KEY='sb_publishable_jnY3xbWPgPFBd6naW35bXQ_tzZcNOTE';
 const $=id=>document.getElementById(id);
 function uuid(){if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return (c==='x'?n:(n&3|8)).toString(16)})}
-function blank(){return {method:null,answer:'',reason:'',hints:0,checks:0,attempts:[],firstCorrect:null,lastCorrect:false,solutionViewed:false,parentApproved:false,lines:[],time:0,started:false,lastFeedback:''}}
+function blank(){return {method:null,answer:'',reason:'',paperWork:false,hints:0,checks:0,attempts:[],firstCorrect:null,lastCorrect:false,solutionViewed:false,parentApproved:false,lines:[],time:0,started:false,lastFeedback:''}}
 function newSession(round){return {id:uuid(),roundNo:round,startedAt:new Date().toISOString(),submittedAt:null,synced:false,records:questions.map(blank)}}
 function valid(s){return s&&typeof s.id==='string'&&Array.isArray(s.records)&&s.records.length===questions.length&&s.records.every(r=>r&&Array.isArray(r.attempts))}
 function read(){try{const v=JSON.parse(localStorage.getItem(STORE));return v&&valid(v.active)?{active:v.active,history:Array.isArray(v.history)?v.history.filter(valid):[]}:null}catch{return null}}
@@ -25,17 +25,12 @@ window.addEventListener('pagehide',()=>{tick();save()});
 function formatNumber(n){return Number.isFinite(n)?String(Math.round(n*100)/100):''}
 function parseNumber(s){let v=String(s||'').trim().replace(/\s+/g,'').replace(/，/g,'.').replace(/。/g,'.');return v&&/^-?\d+(?:\.\d+)?$/.test(v)?Number(v):NaN}
 function close(a,b){return Number.isFinite(a)&&Math.abs(a-b)<=.021}
-function choiceButton(text,i,selected,readOnly){
- const b=document.createElement('button');b.type='button';b.className='choice'+(selected?' selected':'');
- const n=document.createElement('b');n.textContent=i===-2?'＋':String.fromCharCode(65+i);
- const t=document.createElement('span');t.textContent=text;b.append(n,t);
- b.disabled=readOnly;b.onclick=()=>{rec().method=i;rec().lastCorrect=false;rec().parentApproved=false;rec().lastFeedback='';save();renderChoices();renderFeedback();renderNav()};
- return b;
-}
-function renderChoices(){
- const root=$('methods');root.replaceChildren();const locked=!!active().submittedAt,r=rec(),q=question();
- q.methods.forEach((txt,i)=>root.append(choiceButton(txt,i,r.method===i,locked)));
- root.append(choiceButton('我想到了其他合理方法（填写算式，请家长核对）',-2,r.method===-2,locked));
+// 奥数开放题：不再提供答案方向选择，不能靠辨认正确选项过关。
+function renderChoices(){ $('methods').replaceChildren(); }
+function hasWorking(r){return (r.reason||'').replace(/\s/g,'').length>=8||r.paperWork===true;}
+function matchAnswer(value,expected){
+ if(typeof expected==='number')return close(parseNumber(value),expected);
+ return /^(无法确定|不能确定|条件不足|不确定|无法计算|不能唯一确定|没有唯一答案|不能求出)/.test(String(value||'').replace(/[\s。！!，,]/g,''));
 }
 function renderNav(){
  const root=$('nav');root.replaceChildren();
@@ -72,7 +67,7 @@ function renderFeedback(){
  const f=$('feedback'),r=rec(),q=question();
  if(r.lastFeedback){f.hidden=false;f.className='feedback '+(r.lastCorrect?'ok':'warn');f.textContent=r.lastFeedback}
  else f.hidden=true;
- $('parentApprove').hidden=!(r.checks>0&&r.method===-2&&close(parseNumber(r.answer),q.answer)&&!r.lastCorrect&&!active().submittedAt);
+ $('parentApprove').hidden=!(r.checks>0&&r.lastCorrect&&!r.parentApproved&&hasWorking(r)&&!active().submittedAt);
  $('solution').hidden=!r.solutionViewed;$('solution').textContent=r.solutionViewed?'参考解析：'+q.solution:'';
  $('hintBox').hidden=!r.hints;$('hintBox').textContent=r.hints?'提示 '+r.hints+'/'+q.hints.length+'：'+q.hints[r.hints-1]:'';
  $('hint').disabled=!!active().submittedAt||r.hints>=q.hints.length;
@@ -85,8 +80,8 @@ function load(i){
  $('stageLabel').textContent=q.stage+' · 原创几何进阶';
  $('questionNumber').textContent=i+1;$('progressLabel').textContent=(i+1)+' / '+questions.length;
  $('questionTitle').textContent=q.title;$('prompt').textContent=q.prompt;$('answer').value=r.answer||'';
- $('unit').textContent=q.unit;$('reason').value=r.reason||'';
- $('answer').disabled=!!active().submittedAt;$('reason').disabled=!!active().submittedAt;
+ $('unit').textContent=q.unit;$('reason').value=r.reason||'';$('paperWork').checked=!!r.paperWork;
+ $('answer').disabled=!!active().submittedAt;$('reason').disabled=!!active().submittedAt;$('paperWork').disabled=!!active().submittedAt;
  $('roundLabel').textContent='第 '+active().roundNo+' 轮'+(active().submittedAt?' · 已交卷':' · 练习中');
  $('checkCount').textContent=r.checks;$('hintCount').textContent=r.hints;
  renderNav();renderChoices();renderFigure();renderFeedback();tick();save();renderReport();
@@ -96,32 +91,35 @@ $('answer').addEventListener('input',()=>{
  rec().answer=$('answer').value;rec().lastCorrect=false;rec().parentApproved=false;rec().lastFeedback='';
  save();renderNav();renderFeedback();
 });
-$('reason').addEventListener('input',()=>{if(active().submittedAt)return;rec().reason=$('reason').value;save()});
+$('reason').addEventListener('input',()=>{if(active().submittedAt)return;rec().reason=$('reason').value;rec().parentApproved=false;save();renderFeedback()});
+$('paperWork').addEventListener('change',()=>{if(active().submittedAt)return;rec().paperWork=$('paperWork').checked;rec().parentApproved=false;save();renderFeedback()});
 $('hint').onclick=()=>{const r=rec(),q=question();if(active().submittedAt||r.hints>=q.hints.length)return;r.hints++;$('hintCount').textContent=r.hints;save();renderFeedback()};
 function checkQuestion(){
- if(active().submittedAt)return;const r=rec(),q=question();
- const v=parseNumber($('answer').value);if(r.method===null){$('feedback').textContent='先选择一种计算思路，或选择“其他合理方法”。';$('feedback').className='feedback warn';$('feedback').hidden=false;return}
- if(!Number.isFinite(v)){$('feedback').textContent='请在结果框填写数字，算式可以写在下面的解释栏。';$('feedback').className='feedback warn';$('feedback').hidden=false;return}
- r.answer=$('answer').value;r.reason=$('reason').value;
- const answerOk=close(v,q.answer),methodOk=r.method===q.correct;
- r.checks++;if(r.firstCorrect===null)r.firstCorrect=answerOk&&methodOk&&!r.solutionViewed&&r.hints===0;
- r.lastCorrect=answerOk&&methodOk;r.parentApproved=false;
- r.attempts.push({at:new Date().toISOString(),method:r.method,answer:r.answer,reason:r.reason,answerCorrect:answerOk,methodCorrect:methodOk,independent:!r.hints&&!r.solutionViewed});
- if(r.lastCorrect)r.lastFeedback='计算结果和方法都正确！'+(r.firstCorrect?'这题首答独立完成。':'订正通过。');
- else if(answerOk&&r.method===-2)r.lastFeedback='数字正确；你的自创算法还需要家长核实。请写清算式后点击“家长核实”。';
- else if(answerOk)r.lastFeedback='计算数字正确，不过选择的计算关系不合适。再检查方法，或者写出另一种合理算式。';
- else if(methodOk)r.lastFeedback='思考方法选对了，但结果还需要检查。看看单位、乘除和多算/少算的部分。';
- else r.lastFeedback='思路和结果都需要再想想。可以先观察原图，必要时查看分步提示。';
+ if(active().submittedAt)return;
+ const r=rec(),q=question();
+ const raw=$('answer').value.trim();
+ if(!raw){$('feedback').textContent='请先写出答案；如果条件不足，也可以填“无法确定”。';$('feedback').className='feedback warn';$('feedback').hidden=false;return}
+ r.answer=raw;r.reason=$('reason').value;r.paperWork=$('paperWork').checked;
+ const answerOk=matchAnswer(raw,q.answer);
+ const working=hasWorking(r);
+ r.checks++;
+ if(r.firstCorrect===null)r.firstCorrect=answerOk&&!r.solutionViewed&&r.hints===0&&working;
+ r.lastCorrect=answerOk;r.parentApproved=false;
+ r.attempts.push({at:new Date().toISOString(),answer:r.answer,reason:r.reason,paperWork:r.paperWork,
+    answerCorrect:answerOk,workSubmitted:working,independent:!r.hints&&!r.solutionViewed});
+ if(answerOk&&working)r.lastFeedback=(typeof q.answer==='string'?'判断与标准答案一致。':'结果正确。')+
+   '真正的难点在推导过程，建议请家长核对算式与理由。';
+ else if(answerOk)r.lastFeedback='结果正确，但还没有交代你是怎么得出的；请补上算式/说明，或勾选已在纸上列式。本题暂不算完整独立首答。';
+ else r.lastFeedback='暂时未通过。不要只改数字，先检查自己找的图形关系。可以保留这次的推理并继续订正。';
  $('checkCount').textContent=r.checks;save();renderFeedback();renderNav();renderReport();
 }
 $('check').onclick=checkQuestion;
 $('parentApprove').onclick=()=>{
  if(active().submittedAt)return;const r=rec(),q=question();
- if(r.method!==-2||!close(parseNumber(r.answer),q.answer))return;
- if((r.reason||'').trim().length<8){alert('请先让孩子写出足够清楚的算式或几何理由，再核实。');$('reason').focus();return}
- if(!confirm('家长已核对：这是一种数学上成立的替代算法，且计算结果正确？确认后将标注为家长核实通过。'))return;
- r.parentApproved=true;r.lastCorrect=true;r.lastFeedback='家长已核实自创算法与结果正确。';
- r.attempts.push({at:new Date().toISOString(),parentApproved:true,method:-2,answer:r.answer,reason:r.reason});
+ if(!r.lastCorrect||!hasWorking(r))return;
+ if(!confirm('家长已检查孩子的真实推导或纸上算式，确认关系成立、答案正确？这项核实会单独记录，不能由系统自动代替。'))return;
+ r.parentApproved=true;r.lastFeedback='家长已经核实推导过程成立，结果正确。';
+ r.attempts.push({at:new Date().toISOString(),parentApproved:true,answer:r.answer,reason:r.reason,paperWork:r.paperWork});
  save();renderFeedback();renderNav();renderReport();
 };
 $('showSolution').onclick=()=>{
@@ -136,20 +134,21 @@ function grade(s){
  return {tried,first,final,hints,reviewed,percent:Math.round(final/questions.length*1000)/10};
 }
 function resultLabel(r){
- if(!r.checks)return r.answer||r.method!==null?'已填写未检查':'未作答';
- if(r.lastCorrect&&r.parentApproved)return '家长核实正确';
+ if(!r.checks)return r.answer?'已填写未检查':'未作答';
+ if(r.lastCorrect&&r.parentApproved)return '家长核实推导正确';
+ if(r.lastCorrect&&!hasWorking(r))return '数字正确，缺算式';
  if(r.lastCorrect&&r.solutionViewed)return '看过解析后订正';
  if(r.lastCorrect&&r.hints)return '提示后正确';
  if(r.lastCorrect&&r.checks>1)return '订正正确';
- if(r.lastCorrect)return '独立首答正确';
+ if(r.lastCorrect)return '结果正确，推导待核对';
  return '尚未订正正确';
 }
 function makeReport(s,root){
  root.replaceChildren();const t=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');
- for(const k of ['题号 / 题目','结果','方法','首答','检查','提示','用时']){const c=document.createElement('th');c.textContent=k;tr.append(c)}
+ for(const k of ['题号 / 题目','结果','解题依据','首答','检查','提示','用时']){const c=document.createElement('th');c.textContent=k;tr.append(c)}
  thead.append(tr);t.append(thead);const tb=document.createElement('tbody');
  s.records.forEach((r,i)=>{const q=questions[i],row=document.createElement('tr');
- const values=[(i+1)+'. '+q.title,resultLabel(r),(r.method===-2?'自创方法':r.method===null?'未选':String.fromCharCode(65+r.method)),
+ const values=[(i+1)+'. '+q.title,resultLabel(r),(r.reason||'').trim().slice(0,32)||(r.paperWork?'纸上列式':'未提交'),
  r.firstCorrect===null?'未检查':r.firstCorrect?'对':'需要订正',String(r.checks),String(r.hints),Math.round(r.time)+'秒'];
  for(const v of values){const cell=document.createElement('td');cell.textContent=v;row.append(cell)}tb.append(row)});
  t.append(tb);root.append(t);
@@ -199,7 +198,7 @@ $('download').onclick=()=>{
  '\n交卷：'+(s.submittedAt||'尚未交卷')+'\n独立首答正确：'+g.first+'/8；订正后正确：'+g.final+'/8；提示次数：'+g.hints+'\n\n';
  questions.forEach((q,i)=>{const r=s.records[i];
  txt+=(i+1)+'. '+q.title+'\n题目：'+q.prompt+'\n结果状态：'+resultLabel(r)+'\n孩子的结果：'+(r.answer||'未填写')+' '+q.unit+
- '\n所选方法：'+(r.method===-2?'自创方法':r.method===null?'未选':q.methods[r.method])+
+ '\n解题方式：开放列式'+(r.paperWork?'（已在纸上列式）':'')+
  '\n算式与解释：'+(r.reason||'未填写')+'\n检查：'+r.checks+'；提示：'+r.hints+'；用时：'+Math.round(r.time)+'秒'+
  '\n首答独立正确：'+(r.firstCorrect===null?'未检查':r.firstCorrect?'是':'否')+
  '\n看过解析：'+(r.solutionViewed?'是':'否')+'；家长核实：'+(r.parentApproved?'是':'否')+
@@ -246,7 +245,7 @@ async function syncCloud(){
    if(!r.data){
     r=await cloud.from('quiz_attempts_secure').insert({
       id:s.id,created_by:user.id,child_name:CHILD,quiz_id:QUIZ_ID,semester:TERM,
-      phase:'圆弧阴影进阶实战卷V2',round_no:s.roundNo,total_questions:questions.length,
+      phase:'圆与曲边等积奥数挑战卷V3',round_no:s.roundNo,total_questions:questions.length,
       correct_questions:g.final,score:g.percent,completed_at:s.submittedAt
     });if(r.error)throw r.error;
    }
