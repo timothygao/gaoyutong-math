@@ -47,6 +47,9 @@ function renderFigure(){
 function renderStrokes(){
  const layer=$('drawLayer');layer.replaceChildren();const NS='http://www.w3.org/2000/svg';
  const make=(name,attrs)=>{const el=document.createElementNS(NS,name);for(const [key,val] of Object.entries(attrs))el.setAttribute(key,String(val));return el};
+ // An explicit transparent SVG rectangle is crucial for taps in unpainted areas,
+ // particularly in iOS Safari where empty transparent SVGs can fail hit testing.
+ layer.append(make('rect',{x:0,y:0,width:360,height:270,fill:'transparent',class:'draw-hit','pointer-events':'all'}));
  for(const [i,ln] of (rec().lines||[]).entries()){
    layer.append(make('line',{x1:ln[0],y1:ln[1],x2:ln[2],y2:ln[3],class:'line-mark'}));
    if(pen&&!active().submittedAt){
@@ -122,30 +125,43 @@ $('drawLayer').addEventListener('pointermove',ev=>{
  }
  renderStrokes();
 });
+function tapPoint(xy){
+ if(!pen||active().submittedAt)return;
+ if(!pendingPoint){pendingPoint=xy;renderStrokes();return}
+ if(!addLine(pendingPoint,xy))pendingPoint=xy;
+ else pendingPoint=null;
+ renderStrokes();
+}
 function finishPointer(ev,cancel=false){
  const g=pointerGesture;if(!g||g.pointerId!==ev.pointerId)return;
  pointerGesture=null;
  try{$('drawLayer').releasePointerCapture(ev.pointerId)}catch{}
+ // Handle the tap on POINTER UP directly. Depending on iOS/webview configuration
+ // preventDefault + pointer capture may suppress the subsequent synthetic click.
  if(g.type==='endpoint'){
-   if(g.dragged){save();suppressClickUntil=Date.now()+450}
+   if(g.dragged){save();suppressClickUntil=Date.now()+650}
+   else if(!cancel&&g.original){
+     const n=g.end*2;
+     tapPoint([g.original[n],g.original[n+1]]);
+     suppressClickUntil=Date.now()+650;
+   }
  }else if(g.dragged){
    const st=stroke;stroke=null;pendingPoint=null;
    if(!cancel&&st)addLine(st.slice(0,2),st.slice(2,4));
-   suppressClickUntil=Date.now()+450;
+   suppressClickUntil=Date.now()+650;
+ }else if(!cancel){
+   tapPoint(g.start);
+   suppressClickUntil=Date.now()+650;
  }
  renderStrokes();
 }
 $('drawLayer').addEventListener('pointerup',ev=>finishPointer(ev));
 $('drawLayer').addEventListener('pointercancel',ev=>finishPointer(ev,true));
 $('drawLayer').addEventListener('click',ev=>{
+ // Legacy fallback for keyboard/old browsers with click but without pointer events.
  if(!pen||active().submittedAt||Date.now()<suppressClickUntil)return;
- if(ev.target.hasAttribute?.('data-line'))return; // handle click never creates new line
- const xy=drawPos(ev);
- if(!pendingPoint){pendingPoint=xy;renderStrokes();return}
- if(!addLine(pendingPoint,xy)){
-   pendingPoint=xy;
- }else pendingPoint=null;
- renderStrokes();
+ if(ev.target.hasAttribute?.('data-line'))return;
+ tapPoint(drawPos(ev));
 });
 $('drawToggle').onclick=()=>{if(active().submittedAt)return;pen=!pen;stroke=null;pendingPoint=null;pointerGesture=null;renderStrokes()};
 $('undoDraw').onclick=()=>{
