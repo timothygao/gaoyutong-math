@@ -215,16 +215,40 @@ function installGeometryFreeDraw(){
     if(!confirm('家长已检查辅助线、圆心、长度、角度及面积关系，确认这种画法合理且有效吗？'))return;
     accept(null,true);
   };
+  // 练习记录遵循家长确认的“自主找点→构造→解释→核实”规则，保留旧版成绩标识。
+  renderReport=function(){
+    const root=$('reportTable');root.replaceChildren();
+    const t=document.createElement('table');
+    const head=document.createElement('thead'),hr=document.createElement('tr');
+    for(const k of ['关卡','完成状态','自放点','辅助线','检查','提示','用时','核实方式']){
+      const cell=document.createElement('th');cell.textContent=k;hr.append(cell);
+    }
+    head.append(hr);t.append(head);
+    const body=document.createElement('tbody');
+    levels.forEach((level,i)=>{
+      const s=state[i],tr=document.createElement('tr');
+      const method=s._legacyCompleted?'旧版给定点记录':
+        !s.passed?'尚未通过':s.reviewMode==='家长确认'?'家长核实':
+        s.reviewMode==='系统检查'?'系统核实':'旧版或未知';
+      const values=[(i+1)+' '+level.short,status(s),
+        s._legacyCompleted?'旧版未记':String((s.points||[]).length),
+        s._legacyCompleted?'旧版未记':String((s.segments||[]).length),
+        String(s.tries),String(s.hints),Math.round(s.time)+'秒',method];
+      for(const v of values){const cell=document.createElement('td');cell.textContent=v;tr.append(cell);}
+      body.append(tr);
+    });
+    t.append(body);root.append(t);
+  };
   // 兼容原来的TXT导出，并加入自由放点、连线和家长核实记录。
   $('export').onclick=()=>{
     tick();
-    const text='几何造图局｜练习记录\n'+new Date().toLocaleString()+'\n\n'+
+    const text='几何造图局｜练习记录（规则：自主找点→自主构造→说明理由→核实方案）\n'+new Date().toLocaleString()+'\n评估口径：无提示独立/尝试后独立/提示后完成/家长核实通过/未完成；系统不认识不等于错误。\n旧版给定点记录不视为新版自主找点记录。\n\n'+
     levels.map((l,i)=>{const s=state[i],lines=(s.segments||[]).map(([a,b])=>{
       const pa=(s.points||[]).find(p=>p.id===a),pb=(s.points||[]).find(p=>p.id===b);
       return pa&&pb?'('+pa.x+','+pa.y+')→('+pb.x+','+pb.y+')':'';
     }).filter(Boolean).join('；');
     return (i+1)+'. '+l.name+'\n结果：'+status(s)+'；用时：'+Math.round(s.time)+'秒；提示：'+s.hints+
-      '；检查：'+s.tries+'\n辅助线：'+(lines||(s.edges||[]).join(',')||'无')+
+      '；检查：'+s.tries+'；核实方式：'+(s._legacyCompleted?'旧版给定点记录':(s.reviewMode||'未核实'))+'\n辅助线：'+(lines||(s.edges||[]).join(',')||'无')+
       '\n自己放的点：'+JSON.stringify(s.points||[])+'\n尝试记录：'+(s.attemptLog||[]).join(' / ')+
       '\n思路解释：'+(s.note||'未填写')+'\n\n';
     }).join('');
