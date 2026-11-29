@@ -7,7 +7,7 @@ const CHILD='高语桐',TERM='2026秋';
 const SB_URL='https://iqlnwzxmtjjgzisufljd.supabase.co';
 const SB_KEY='sb_publishable_jnY3xbWPgPFBd6naW35bXQ_tzZcNOTE';
 const $=id=>document.getElementById(id);
-function uuid(){if(crypto?.randomUUID)return crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return (c==='x'?n:(n&3|8)).toString(16)})}
+function uuid(){if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return (c==='x'?n:(n&3|8)).toString(16)})}
 function blank(){return {method:null,answer:'',reason:'',hints:0,checks:0,attempts:[],firstCorrect:null,lastCorrect:false,solutionViewed:false,parentApproved:false,lines:[],time:0,started:false,lastFeedback:''}}
 function newSession(round){return {id:uuid(),roundNo:round,startedAt:new Date().toISOString(),submittedAt:null,synced:false,records:questions.map(blank)}}
 function valid(s){return s&&typeof s.id==='string'&&Array.isArray(s.records)&&s.records.length===questions.length&&s.records.every(r=>r&&Array.isArray(r.attempts))}
@@ -28,7 +28,7 @@ function choiceButton(text,i,selected,readOnly){
  const b=document.createElement('button');b.type='button';b.className='choice'+(selected?' selected':'');
  const n=document.createElement('b');n.textContent=i===-2?'＋':String.fromCharCode(65+i);
  const t=document.createElement('span');t.textContent=text;b.append(n,t);
- b.disabled=readOnly;b.onclick=()=>{rec().method=i;rec().lastCorrect=false;rec().parentApproved=false;save();renderChoices();renderFeedback()};
+ b.disabled=readOnly;b.onclick=()=>{rec().method=i;rec().lastCorrect=false;rec().parentApproved=false;rec().lastFeedback='';save();renderChoices();renderFeedback();renderNav()};
  return b;
 }
 function renderChoices(){
@@ -90,13 +90,12 @@ function load(i){
  $('checkCount').textContent=r.checks;$('hintCount').textContent=r.hints;
  renderNav();renderChoices();renderFigure();renderFeedback();tick();save();renderReport();
 }
-function fieldChanged(){
+$('answer').addEventListener('input',()=>{
  if(active().submittedAt)return;
- rec().answer=$('answer').value;rec().reason=$('reason').value;
- rec().lastCorrect=false;rec().parentApproved=false;rec().lastFeedback='';
+ rec().answer=$('answer').value;rec().lastCorrect=false;rec().parentApproved=false;rec().lastFeedback='';
  save();renderNav();renderFeedback();
-}
-$('answer').addEventListener('input',fieldChanged);$('reason').addEventListener('input',fieldChanged);
+});
+$('reason').addEventListener('input',()=>{if(active().submittedAt)return;rec().reason=$('reason').value;save()});
 $('hint').onclick=()=>{const r=rec(),q=question();if(active().submittedAt||r.hints>=q.hints.length)return;r.hints++;$('hintCount').textContent=r.hints;save();renderFeedback()};
 function checkQuestion(){
  if(active().submittedAt)return;const r=rec(),q=question();
